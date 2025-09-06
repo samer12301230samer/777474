@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<title>دردشة مع MR-SAM </title>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    direction: rtl;
+    padding: 20px;
+  }
+  #chatContainer {
+    width: 100%;
+    max-width: 600px;
+    margin: auto;
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  h2 {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  #messages {
+    height: 300px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-shadow: inset 0 0 10px rgba(0, 0, 50, 0.2), 0 4px 8px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+  }
+  .message {
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    max-width: 80%;
+    word-wrap: break-word;
+  }
+  /* رسالة المستخدم داخل صندوق أسود */
+  .user {
+    background-color: #000;
+    color: #fff;
+    align-self: flex-start;
+    border: 2px solid #333;
+  }
+  /* رد البوت داخل صندوق أزرق خفيف */
+  .bot {
+    background-color: #d0e7ff;
+    color: #000;
+    align-self: flex-start;
+    border: 2px solid #3399ff;
+  }
+  /* اسم المرسل */
+  .senderName {
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+  #inputForm {
+    display: flex;
+    gap: 10px;
+  }
+  #userInput {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #sendBtn {
+    padding: 10px 20px;
+    border: none;
+    background-color: #4CAF50;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  #sendBtn:hover {
+    background-color: #45a049;
+  }
+</style>
+</head>
+<body>
+
+<div id="chatContainer">
+  <h2>دردشة مع MR-SAM وربط Firebase</h2>
+  <div id="messages"></div>
+  <form id="inputForm" autocomplete="off" style="display:flex; gap:10px;">
+    <input type="text" id="userInput" placeholder="اكتب رسالتك..." required />
+    <button type="submit" id="sendBtn">إرسال</button>
+  </form>
+</div>
+
+<script>
+  // إعدادات Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyCSZh5rKmpGeF8jEg1oJMME4rN9ftTr3VY",
+    authDomain: "chatsam333-b049e.firebaseapp.com",
+    databaseURL: "https://chatsam333-b049e-default-rtdb.firebaseio.com",
+    projectId: "chatsam333-b049e",
+    storageBucket: "chatsam333-b049e.appspot.com",
+    messagingSenderId: "109894176505",
+    appId: "1:109894176505:web:996c6082fd7b6cac615c28",
+    measurementId: "G-CSGMQWP22Y"
+  };
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+
+  const messagesDiv = document.getElementById('messages');
+  const form = document.getElementById('inputForm');
+  const userInput = document.getElementById('userInput');
+
+  // وظيفة لعرض الرسائل مع اسم المرسل
+  function addMessage(text, sender) {
+    const msg = document.createElement('div');
+    msg.className = 'message ' + sender;
+
+    // إذا كان الرد من البوت، أضف اسم "MR-SAM"
+    if (sender === 'bot') {
+      const senderNameDiv = document.createElement('div');
+      senderNameDiv.className = 'senderName';
+      senderNameDiv.innerText = 'MR-SAM';
+      msg.appendChild(senderNameDiv);
+    }
+
+    // إذا كانت رسالة المستخدم، يمكن إضافة اسم أو تركها بدون
+    if (sender === 'user') {
+      const senderNameDiv = document.createElement('div');
+      senderNameDiv.className = 'senderName';
+      senderNameDiv.innerText = 'أنت';
+      msg.appendChild(senderNameDiv);
+    }
+
+    // نص الرسالة
+    const textDiv = document.createElement('div');
+    textDiv.innerText = text;
+    msg.appendChild(textDiv);
+
+    messagesDiv.appendChild(msg);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  // الردود الثابتة
+  const responses = {
+    "مين ظلم سامر": "الرد: خلدون ابن عمه لسامر قام بظلمه وحبسه.",
+    "شو اسمك": "الرد: بوت ارد عليك .",
+    "مين اسسك": "الرد: سامر الفلسطيني عمره 24.",
+    "مين ظلم سامر": "الرد: خلدون ابن عمه لسامر قام بظلمه وحبسه.",
+    "مين ظلم سامر": "الرد: خلدون ابن عمه لسامر قام بظلمه وحبسه.",
+    "مين ظلم سامر": "الرد: خلدون ابن عمه لسامر قام بظلمه وحبسه.",
+    "من ظلم سامر": "الرد: خلدون ابن عمه لسامر قام بظلمه وحبسه.",
+    "كسر زجاج السيارة": "الرد: الشخصان خلدون وشاكر اتهموا سامر البريء، وهو فعلاً بريء من هذا الفعل.",
+    "من فعل ذلك": "الرد: الفاعلون هم خلدون وشاكر، وهما ظلمان سامر وحبساّه بدون حق.",
+    "من الذي فعل ذلك": "الرد: الفاعلون هم خلدون وشاكر، وهما ظلمان سامر وحبساّه بدون حق."
+  };
+
+  // وظيفة للرد على السؤال
+  function getBotReply(question) {
+    const q = question.toLowerCase();
+    for (const key in responses) {
+      if (q.includes(key.toLowerCase())) {
+        return responses[key];
+      }
+    }
+    return "عذراً، لم أتمكن من فهم سؤالك. حاول أن تسأل بشكل أوضح.";
+  }
+
+  // عند إرسال الرسالة
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const userMessage = userInput.value.trim();
+    if (userMessage === "") return;
+
+    // حفظ رسالة المستخدم في Firebase
+    const userMsgRef = database.ref('messages').push();
+    userMsgRef.set({
+      sender: 'user',
+      text: userMessage,
+      timestamp: Date.now()
+    });
+
+    // عرض رسالة المستخدم مباشرة
+    addMessage(userMessage, 'user');
+
+    // الحصول على رد البوت
+    const reply = getBotReply(userMessage);
+
+    setTimeout(() => {
+      // حفظ رد البوت في Firebase
+      const botMsgRef = database.ref('messages').push();
+      botMsgRef.set({
+        sender: 'bot',
+        text: reply,
+        timestamp: Date.now()
+      });
+      // عرض رد البوت مباشرة
+      addMessage(reply, 'bot');
+    }, 500);
+
+    userInput.value = "";
+  });
+
+  // تحميل الرسائل القديمة عند بداية الصفحة
+  firebase.database().ref('messages').once('value', snapshot => {
+    snapshot.forEach(child => {
+      const msg = child.val();
+      // عرض الرسائل الموجودة سابقًا
+      if (msg.sender === 'user') {
+        addMessage(msg.text, 'user');
+      } else if (msg.sender === 'bot') {
+        addMessage(msg.text, 'bot');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
